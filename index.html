@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>MaKin POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --topbar-h:64px;
+    --bg:#f6fbfa;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#6dd3b3;
+    --accent-2:#72b8ff;
+    --primary:#2b6cb0;
+    --success:#4caf50;
+    --qr:#2196f3;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:'Noto Sans Thai', Arial, sans-serif;
+    background:linear-gradient(180deg,var(--bg),#eef7f6);
+    color:#0f172a;
+  }
+
+  /* Full-width topbar */
+  .topbar{
+    position:fixed;
+    left:0; right:0; top:0;
+    height:var(--topbar-h);
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 18px;
+    box-shadow:0 8px 28px rgba(39,83,96,0.10);
+    z-index:999;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-weight:800;
+    font-size:18px;
+  }
+  .brand .logo{
+    background:rgba(255,255,255,0.12);
+    padding:10px 12px;
+    border-radius:10px;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .brand .title{ line-height:1; }
+  .brand .title .name{ font-size:18px; }
+  .brand .title .tag{ font-size:12px; opacity:0.95 }
+
+  .tabs{ display:flex; gap:8px; align-items:center; }
+  .tab{
+    background:rgba(255,255,255,0.10);
+    color:white;
+    padding:8px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    font-weight:700;
+    border:1px solid rgba(255,255,255,0.06);
+    transition:all .14s ease;
+  }
+  .tab.active{
+    background:white;
+    color:var(--primary);
+    box-shadow:0 6px 18px rgba(43,108,176,0.12);
+  }
+
+  /* main container offset for fixed topbar */
+  .wrap{ max-width:1100px; margin:0 auto; padding:22px; padding-top:calc(var(--topbar-h) + 20px); }
+
+  /* layout */
+  .menu-grid{
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:18px;
+    align-items:start;
+  }
+
+  .card{
+    background:var(--card);
+    padding:16px;
+    border-radius:var(--radius);
+    box-shadow: 0 6px 18px rgba(47,64,80,0.06);
+  }
+
+  .box-title{ margin:0 0 10px 0; font-size:15px; color:#0f172a; }
+
+  /* Product grid with image slot */
+  .product-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap:12px;
+    align-items:start;
+  }
+  .product{
+    border-radius:10px;
+    padding:10px;
+    background:linear-gradient(180deg,#fff,#fbfdff);
+    border:1px solid rgba(0,0,0,0.04);
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .img-slot{
+    height:112px;
+    border-radius:8px;
+    background:linear-gradient(135deg, rgba(114,184,255,0.08), rgba(109,211,179,0.04));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .img-slot img{ width:100%; height:100%; object-fit:cover; border-radius:6px; display:block; }
+
+  .prod-info{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .prod-info .name{ font-weight:700; }
+  .prod-info .price{ font-weight:800; color:var(--primary) }
+
+  .product button{
+    margin-top:auto;
+    padding:10px 12px;
+    border-radius:8px;
+    border:none;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:white;
+    font-weight:800;
+    cursor:pointer;
+  }
+
+  ul#cart{ list-style:none; padding:0; margin:0 0 12px 0; }
+  ul#cart li{
+    display:flex; justify-content:space-between; gap:10px;
+    padding:10px; border-radius:10px;
+    background:linear-gradient(90deg, rgba(114,184,255,0.04), rgba(109,211,179,0.02));
+    margin-bottom:8px; align-items:center;
+  }
+
+  .muted{ color:var(--muted); font-size:13px }
+  .small{ font-size:13px; color:#374151 }
+
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .btn{ padding:10px 14px; border:none; border-radius:10px; cursor:pointer; color:white; font-weight:700; }
+  .btn--cash{ background:var(--success) }
+  .btn--qr{ background:var(--qr) }
+  .btn--muted{ background:#efefef; color:#111 }
+
+  .summary p, .stock p{ margin:6px 0; color:#0f172a }
+
+  @media (max-width:980px){
+    .menu-grid{ grid-template-columns: 1fr; }
+    .product-grid{ grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); }
+  }
+</style>
+</head>
+<body>
+  <!-- full-width topbar -->
+  <div class="topbar" role="navigation" aria-label="Topbar">
+    <div class="brand">
+      <div class="logo">🧋</div>
+      <div class="title">
+        <div class="name">MaKin POS</div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Main tabs">
+      <div class="tab active" data-tab="menu" onclick="switchTab('menu')">เมนู</div>
+      <div class="tab" data-tab="summary" onclick="switchTab('summary')">สรุป</div>
+      <div class="tab" data-tab="stock" onclick="switchTab('stock')">สต็อก</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <main>
+      <section id="menuSection" style="margin-bottom:14px;">
+        <div class="card">
+          <h3 class="box-title">เมนูเครื่องดื่ม</h3>
+
+          <!-- product grid: replace .img-slot content with <img src="..."> to show images -->
+          <div class="product-grid">
+            <div class="product">
+              <div class="img-slot"><img src="img_โกโก้.jpg" alt="โกโก้"></div>
+              <div class="prod-info"><div class="name">โกโก้</div><div class="price">45 ฿</div></div>
+              <button onclick="addItem('ชาไทย')">เพิ่ม</button>
+            </div>
+
+            <div class="product">
+              <div class="img-slot"><img src="img_ชาไทย.jpg" alt="ชาไทย"></div>
+              <div class="prod-info"><div class="name">ชาไทย</div><div class="price">30 ฿</div></div>
+              <button onclick="addItem('โกโก้')">เพิ่ม</button>
+            </div>
+
+            <div class="product">
+              <div class="img-slot"><img src="img_เก๊กฮวย.jpg" alt="เก๊กฮวย"></div>
+              <div class="prod-info"><div class="name">เก๊กฮวย</div><div class="price">30 ฿</div></div>
+              <button onclick="addItem('เก๊กฮวย')">เพิ่ม</button>
+            </div>
+
+            <div class="product">
+              <div class="img-slot"><img src="img_ชามะนาว.jpg" alt="ชามะนาว"></div>
+              <div class="prod-info"><div class="name">ชามะนาว</div><div class="price">30 ฿</div></div>
+              <button onclick="addItem('ชามะนาว')">เพิ่ม</button>
+            </div>
+
+            <div class="product">
+              <div class="img-slot"><img src="img_ชามะลิ.jpg" alt="ชามะลิ"></div>
+              <div class="prod-info"><div class="name">ชามะลิ</div><div class="price">30 ฿</div></div>
+              <button onclick="addItem('ชามะลิ')">เพิ่ม</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <div class="menu-grid">
+        <div>
+          <div class="card">
+            <h3 class="box-title">🛒 รายการสั่งซื้อ</h3>
+            <ul id="cart"></ul>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+              <div class="small muted">รวม: <strong id="total">0</strong> บาท</div>
+              <div class="actions">
+                <button class="btn btn--cash" onclick="pay('cash')">💵 เงินสด</button>
+                <button class="btn btn--qr" onclick="pay('qr')">📱 QR</button>
+                <button class="btn btn--muted" onclick="clearCart()">ล้างตะกร้า</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <h3 class="box-title">📦 Quick Stock</h3>
+            <div class="stock">
+              <p>ชาไทย: <strong id="stock_ชาไทย"></strong></p>
+              <p>โกโก้: <strong id="stock_โกโก้"></strong></p>
+              <p>ชามะนาว: <strong id="stock_ชามะนาว"></strong></p>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h3 class="box-title">📊 สรุปรายวัน</h3>
+            <div class="summary">
+              <p>ยอดรวม: <strong id="dailyTotal">0</strong> ฿</p>
+              <p>เงินสด: <strong id="cashTotal">0</strong> ฿</p>
+              <p>QR: <strong id="qrTotal">0</strong> ฿</p>
+            </div>
+            <div style="height:12px"></div>
+            <div class="muted small">หมายเหตุ: ข้อมูลอยู่ในหน่วยความจำของหน้าเท่านั้น</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <div style="height:18px"></div>
+    <footer style="text-align:center; color:var(--muted); font-size:13px; margin-bottom:18px">เวอร์ชันทดสอบ — เก็บข้อมูลเฉพาะในหน่วยความจำขณะรัน</footer>
+  </div>
+
+<script>
+// ====== DATA ======
+let menu = {
+  "ชาไทย": {price:30, stock:10},
+  "โกโก้": {price:45, stock:5},
+  "เก๊กฮวย": {price:30, stock:5},
+  "ชามะนาว": {price:30, stock:8},
+  "ชามะลิ": {price:30, stock:8}
+}
+
+let cart = []
+let total = 0
+let dailyTotal = 0, cashTotal = 0, qrTotal = 0
+
+// ====== TABS ======
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', t.dataset.tab === name))
+  if(name === 'menu'){
+    document.getElementById('menuSection').scrollIntoView({behavior:'smooth', block:'start'})
+  } else if(name === 'summary'){
+    const el = document.querySelector('.summary')
+    if(el) el.scrollIntoView({behavior:'smooth', block:'center'})
+  } else if(name === 'stock'){
+    const el = document.querySelector('.stock')
+    if(el) el.scrollIntoView({behavior:'smooth', block:'center'})
+  }
+}
+
+// ====== HELPERS ======
+function updateStockUI(){
+  for(let name in menu){
+    const safeId = "stock_" + name
+    const el = document.getElementById(safeId)
+    if(el) el.innerText = menu[name].stock
+  }
+}
+function groupCart(){
+  const grouped = {}
+  cart.forEach(name=>{
+    if(!grouped[name]) grouped[name] = {qty:0, price: menu[name].price}
+    grouped[name].qty++
+  })
+  return grouped
+}
+
+// ====== ADD / RENDER / REMOVE ======
+function addItem(name){
+  if(!menu[name]) { alert('พบรายการไม่ตรงกับฐานข้อมูล: ' + name); return }
+  if(menu[name].stock <= 0){ alert(name + " หมดแล้ว!"); return }
+  cart.push(name); total += menu[name].price; menu[name].stock--
+  renderCart(); updateStockUI(); checkStockAlert(name)
+}
+function renderCart(){
+  const cartUI = document.getElementById("cart")
+  cartUI.innerHTML = ""
+  const grouped = groupCart()
+  for(const name in grouped){
+    const item = grouped[name]
+    const li = document.createElement("li")
+    const left = document.createElement("div")
+    left.innerHTML = `<strong>${name}</strong><div class="muted">${item.qty} x ${item.price} ฿</div>`
+    const right = document.createElement("div")
+    right.style.textAlign = "right"
+    right.innerHTML = `<div><strong>${item.qty * item.price} ฿</strong></div>`
+    const removeBtn = document.createElement("button")
+    removeBtn.textContent = "−"
+    removeBtn.title = "ลบ 1 ชิ้น"
+    removeBtn.style.marginLeft = "10px"
+    removeBtn.style.padding = "6px 8px"
+    removeBtn.style.borderRadius = "8px"
+    removeBtn.style.border = "none"
+    removeBtn.style.cursor = "pointer"
+    removeBtn.onclick = ()=> removeOne(name)
+    right.appendChild(removeBtn)
+    li.appendChild(left); li.appendChild(right); cartUI.appendChild(li)
+  }
+  document.getElementById("total").innerText = total
+}
+function removeOne(name){
+  const idx = cart.indexOf(name); if(idx === -1) return
+  cart.splice(idx,1); total -= menu[name].price; menu[name].stock++
+  renderCart(); updateStockUI()
+}
+function clearCart(){
+  // คืนสต็อกให้ถูกต้อง (คืนตามจำนวนใน cart)
+  const restore = {}
+  cart.forEach(n => restore[n] = (restore[n]||0) + 1)
+  for(const n in restore){
+    if(menu[n]) menu[n].stock += restore[n]
+  }
+  cart = []; total = 0; renderCart(); updateStockUI()
+}
+
+// ====== PAYMENT ======
+function pay(type){
+  if(cart.length === 0){ alert("ยังไม่ได้เลือกสินค้า"); return }
+  if(type === "qr"){ alert("📱 แสดง QR (สมมติ)") }
+  dailyTotal += total
+  if(type === "cash"){ cashTotal += total } else { qrTotal += total }
+  document.getElementById("dailyTotal").innerText = dailyTotal
+  document.getElementById("cashTotal").innerText = cashTotal
+  document.getElementById("qrTotal").innerText = qrTotal
+  alert("ชำระเงินสำเร็จ!")
+  cart = []; total = 0; renderCart()
+}
+
+// ====== ALERT STOCK ======
+function checkStockAlert(name){
+  if(menu[name] && menu[name].stock <= 3){ alert("⚠️ " + name + " ใกล้หมด!") }
+}
+
+// helper to set product image dynamically (optional)
+function setProductImage(name, src){
+  const slot = document.getElementById('img_' + name)
+  if(!slot) return
+  slot.innerHTML = ''
+  const img = document.createElement('img')
+  img.src = src
+  img.alt = name
+  slot.appendChild(img)
+}
+
+// init
+updateStockUI(); renderCart()
+</script>
+</body>
+</html>
+
